@@ -24,13 +24,15 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     // para usar datos directamente desde /api/register
     
     // Datos temporales que satisfacen lo que espera el frontend
+    // NOTA: Estos datos solo se usan si no hay datos reales en localStorage
     const tempLoyaltyData = {
-      email: 'user@example.com', // El frontend puede permitir al usuario editar esto
+      email: 'user@example.com',
       customerNumber: 'TEMP-' + Date.now(),
-      passUrl: 'https://pass.smartpasses.io/temp-pass',
-      // Otros campos que el frontend pueda necesitar
       firstName: 'Usuario',
-      lastName: 'Temporal'
+      lastName: 'Temporal',
+      card: {
+        url: 'https://pass.smartpasses.io/pass/demo-' + Date.now() + '.pkpass'
+      }
     };
 
     return createCorsResponse(tempLoyaltyData);

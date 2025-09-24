@@ -20,7 +20,27 @@ export default function AndroidInstall() {
 
   const { data: loyaltyData, isLoading: isDataLoading } = useQuery({
     queryKey: ["/api/loyalty-data"],
-    queryFn: loyaltyApi.getLoyaltyData,
+    queryFn: async () => {
+      // Primero intentar obtener datos del localStorage (datos reales del registro)
+      const savedData = localStorage.getItem('loyaltyCardData');
+      if (savedData) {
+        try {
+          const parsedData = JSON.parse(savedData);
+          console.log('Usando datos reales del localStorage:', parsedData);
+          
+          // Verificar que tenga la estructura que necesitamos
+          if (parsedData && parsedData.card && parsedData.card.url) {
+            return parsedData;
+          }
+        } catch (e) {
+          console.error('Error parsing localStorage data:', e);
+        }
+      }
+      
+      // Si no hay datos en localStorage, usar la API como fallback
+      console.log('No hay datos en localStorage, usando API fallback');
+      return loyaltyApi.getLoyaltyData();
+    },
     retry: false
   });
 

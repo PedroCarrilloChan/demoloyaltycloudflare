@@ -44,6 +44,11 @@ export default function Home() {
         throw new Error(result.error || 'Error en el registro');
       }
 
+      // Guardar los datos de la tarjeta en localStorage para usar en las páginas de instalación
+      if (result.data) {
+        localStorage.setItem('loyaltyCardData', JSON.stringify(result.data));
+      }
+
       // Redirigir a la página de carga
       navigate('/loading');
 
