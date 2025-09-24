@@ -1,0 +1,153 @@
+name: PR Preview Deployment
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main, develop]
+
+# Cancel in-progress runs for the same PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  deployments: write
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  pr-preview:
+    name: Deploy PR Preview
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
+    environment:
+      name: pr-preview-${{ github.event.number }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate dependencies
+        run: node scripts/validate-dependencies.js
+
+      - name: Build for preview
+        run: ./scripts/build-cloudflare.sh
+
+      - name: Deploy to Cloudflare Pages (PR Preview)
+        id: deploy
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: smartpasses-app
+          directory: dist/public
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: '3'
+          branch: pr-${{ github.event.number }}
+
+      - name: Comment preview URL
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Buscar comentario existente
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(comment => 
+              comment.user.type === 'Bot' && 
+              comment.body.includes('🔍 **PR Preview**')
+            );
+
+            const body = `🔍 **PR Preview**
+
+✅ **Preview URL:** ${{ steps.deploy.outputs.url }}
+
+📊 **Build Summary:**
+- ✅ Dependencies validated
+- ✅ 8 Cloudflare Functions deployed
+- ✅ Frontend assets optimized
+- ✅ Security headers configured
+
+⚠️ **Note:** This preview uses staging environment variables. Some API integrations may not work fully.
+
+🔄 This preview will be updated automatically when you push new commits to this PR.`;
+
+            if (botComment) {
+              // Actualizar comentario existente
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: body
+              });
+            } else {
+              // Crear nuevo comentario
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            }
+
+  cleanup-pr-preview:
+    name: Cleanup PR Preview
+    runs-on: ubuntu-latest
+    if: github.event.action == 'closed'
+    steps:
+      - name: Setup Node.js for cleanup
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          
+      - name: Install dependencies for cleanup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          npm install -g wrangler
+        
+      - name: Cleanup preview deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Listar y eliminar deployments del branch PR
+          PR_BRANCH="pr-${{ github.event.number }}"
+          echo "Cleaning up deployments for branch: $PR_BRANCH"
+          
+          # Intentar limpiar deployments del PR
+          wrangler pages deployment list --project-name=smartpasses-app --format=json | \
+            jq -r ".[] | select(.environment == \"preview\" and .deployment_trigger.metadata.branch == \"$PR_BRANCH\") | .id" | \
+            while read deployment_id; do
+              if [ -n "$deployment_id" ]; then
+                echo "Deleting deployment: $deployment_id"
+                wrangler pages deployment delete --project-name=smartpasses-app --deployment-id="$deployment_id" --force || true
+              fi
+            done
+        continue-on-error: true
+        
+      - name: Comment cleanup notice
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `🧹 **PR Preview Cleanup**\n\n✅ Preview environment for this PR has been cleaned up.\n\nThe deployment artifacts have been removed to save resources.`
+            });

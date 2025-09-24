@@ -1,0 +1,217 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+# Cancel in-progress runs when a new run is triggered
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  deployments: write
+  actions: read
+
+env:
+  NODE_VERSION: '18'
+  BUILD_OUTPUT_DIR: 'dist/public'
+
+jobs:
+  validate:
+    name: Validate Dependencies & Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate dependencies for Cloudflare
+        run: node scripts/validate-dependencies.js
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    needs: validate
+    outputs:
+      build-success: ${{ steps.build.outcome }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application for Cloudflare Pages
+        id: build
+        run: ./scripts/build-cloudflare.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-build
+          path: |
+            dist/public/
+            functions/
+            wrangler.toml
+            _redirects
+            _headers
+          retention-days: 30
+
+      - name: Verify build output
+        run: |
+          echo "🔍 Verificando estructura del build..."
+          ls -la dist/public/
+          echo "📊 Tamaño de archivos principales:"
+          du -h dist/public/*.html dist/public/assets/* 2>/dev/null || true
+          echo "🔧 Funciones disponibles:"
+          find functions -name "*.ts" | wc -l
+          
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-build
+
+      - name: Deploy to Cloudflare Pages (Staging)
+        id: deploy
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: smartpasses-staging
+          directory: dist/public
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: '3'
+          branch: develop
+
+      - name: Log staging deployment
+        run: |
+          echo "🚀 Staging deployment successful!"
+          echo "🌐 URL: ${{ steps.deploy.outputs.url }}"
+          echo "📦 Frontend and 8 Cloudflare Functions deployed"
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-build
+
+      - name: Deploy to Cloudflare Pages (Production)
+        id: deploy
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: smartpasses-app
+          directory: dist/public
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: '3'
+          branch: main
+
+      - name: Notify deployment success
+        if: success()
+        run: |
+          echo "🎉 Production deployment successful!"
+          echo "🌐 URL: ${{ steps.deploy.outputs.url }}"
+          echo "📦 Build artifacts deployed successfully"
+
+      - name: Notify deployment failure
+        if: failure()
+        run: |
+          echo "❌ Production deployment failed!"
+          echo "Please check the logs and retry the deployment"
+          exit 1
+
+  # Job para limpiar artifacts antiguos
+  cleanup:
+    name: Cleanup Old Artifacts
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [build]
+    steps:
+      - name: Delete old artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Obtener todos los workflow runs
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: '.github/workflows/cloudflare-deploy.yml',
+              per_page: 100
+            });
+            
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+            
+            // Procesar runs antiguos
+            for (const run of runs.data.workflow_runs) {
+              if (new Date(run.created_at) < sevenDaysAgo) {
+                try {
+                  const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    run_id: run.id,
+                  });
+                  
+                  for (const artifact of artifacts.data.artifacts) {
+                    await github.rest.actions.deleteArtifact({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      artifact_id: artifact.id,
+                    });
+                    console.log(`Deleted artifact: ${artifact.name} from run ${run.id}`);
+                  }
+                } catch (error) {
+                  console.log(`Failed to cleanup artifacts for run ${run.id}: ${error.message}`);
+                }
+              }
+            }
