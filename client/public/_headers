@@ -1,0 +1,46 @@
+# Headers de seguridad para la aplicación SmartPasses
+
+/*
+  # Prevenir clickjacking
+  X-Frame-Options: DENY
+  
+  # Prevenir sniffing MIME
+  X-Content-Type-Options: nosniff
+  
+  # Activar protección XSS del navegador
+  X-XSS-Protection: 1; mode=block
+  
+  # Forzar HTTPS
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  
+  # Content Security Policy para SmartPasses (securizada)
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://walletclub.s3.us-east-1.amazonaws.com; connect-src 'self' https://pass.smartpasses.io; frame-ancestors 'none';
+  
+  # Referrer policy
+  Referrer-Policy: strict-origin-when-cross-origin
+  
+  # Permisos policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Headers específicos para API
+/api/*
+  # CORS restringido para APIs
+  Access-Control-Allow-Methods: GET, POST, OPTIONS
+  Access-Control-Allow-Headers: Content-Type, Authorization
+  Access-Control-Max-Age: 3600
+  
+  # Cache control para API responses
+  Cache-Control: no-store, no-cache, must-revalidate
+
+# Headers para archivos estáticos
+/assets/*
+  # Cache por 1 año para assets
+  Cache-Control: public, max-age=31536000, immutable
+
+# Headers para PWA
+/manifest.json
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600
+
+/icon-*.png
+  Cache-Control: public, max-age=2592000

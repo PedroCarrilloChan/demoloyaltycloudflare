@@ -1,0 +1,19 @@
+# Redirects para SPA (Single Page Application)
+# Manejar rutas del frontend con historia del navegador
+
+# Static assets - servir directamente
+/assets/* 200
+/icon-*.png 200
+/manifest.json 200
+/*.css 200
+/*.js 200
+/*.svg 200
+/*.ico 200
+/*.png 200
+/*.jpg 200
+/*.jpeg 200
+/*.gif 200
+/*.webp 200
+
+# SPA fallback - todas las demás rutas van al index.html
+/* /index.html 200

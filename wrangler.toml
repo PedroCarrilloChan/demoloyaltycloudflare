@@ -1,0 +1,39 @@
+name = "smartpasses"
+compatibility_date = "2024-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[env.production]
+name = "smartpasses-production"
+
+[env.staging]
+name = "smartpasses-staging"
+
+# Configuración para Cloudflare Pages
+pages_build_output_dir = "dist/public"
+
+# Variables de entorno que se configurarán en Cloudflare Dashboard
+# Estas NO deben contener valores reales por seguridad
+[vars]
+NODE_ENV = "production"
+
+# Secrets que se configurarán por separado en Cloudflare Dashboard:
+# - WALLET_CLUB_PROGRAM_ID
+# - WALLET_CLUB_API_KEY  
+# - ANDROID_INSTALL_URL
+# - CHATGPT_BUILDER_ACCESS_TOKEN
+# - VITE_WALLET_CLUB_PROGRAM_ID
+# - VITE_COMPANY_LOGO_URL
+# - VITE_COMPANY_NAME
+# - VITE_HERO_IMAGE_URL  
+# - VITE_BOTTOM_IMAGE_URL
+
+# Configuración para funciones (Pages Functions)
+# Los bindings de base de datos se configurarán cuando sea necesario
+# Para Neon Postgres usar drivers HTTP serverless en lugar de bindings
+
+# Headers de seguridad por defecto
+[env.production.vars]
+SECURITY_HEADERS = "true"
+
+[env.staging.vars]
+SECURITY_HEADERS = "true"
