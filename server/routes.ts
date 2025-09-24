@@ -2,17 +2,43 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import fetch from "node-fetch";
 
-// Configuración del servidor
-const SERVER_CONFIG = {
-  walletClub: {
-    programId: process.env.WALLET_CLUB_PROGRAM_ID || "4886905521176576",
-    apiKey: process.env.WALLET_CLUB_API_KEY || "anUdPurYdfzRyJruhKOCLliqoLKLNQPcydVziMDagAjIBzkVRyMAIaicdQLhFmiq",
-    baseUrl: "https://pass.smartpasses.io/api/v1",
-  },
-  externalServices: {
-    androidInstallUrl: process.env.ANDROID_INSTALL_URL || "https://android-instalacion-automatica-onlinemidafilia.replit.app/generateLink",
+// Función para validar y obtener configuración de entorno (compatible con Cloudflare)
+function getServerConfig(env: any = process.env) {
+  const requiredEnvVars = [
+    'WALLET_CLUB_PROGRAM_ID',
+    'WALLET_CLUB_API_KEY', 
+    'ANDROID_INSTALL_URL',
+    'CHATGPT_BUILDER_ACCESS_TOKEN'
+  ];
+
+  // En desarrollo, validar process.env
+  if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+    const missingEnvVars = requiredEnvVars.filter(varName => !env[varName]);
+    if (missingEnvVars.length > 0) {
+      console.error(`❌ Variables de entorno requeridas faltantes: ${missingEnvVars.join(', ')}`);
+      console.error('La aplicación no puede funcionar sin estas variables. Configure las variables de entorno y reinicie.');
+      process.exit(1);
+    }
   }
-};
+
+  return {
+    walletClub: {
+      programId: env.WALLET_CLUB_PROGRAM_ID || "",
+      apiKey: env.WALLET_CLUB_API_KEY || "",
+      baseUrl: "https://pass.smartpasses.io/api/v1",
+    },
+    externalServices: {
+      androidInstallUrl: env.ANDROID_INSTALL_URL || "",
+    },
+    chatGptBuilder: {
+      accessToken: env.CHATGPT_BUILDER_ACCESS_TOKEN || "",
+      baseUrl: "https://app.chatgptbuilder.io/api/users/1000044530155158501/custom_fields",
+    }
+  };
+}
+
+// Configuración del servidor (para desarrollo)
+const SERVER_CONFIG = getServerConfig();
 
 export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
@@ -27,14 +53,24 @@ export function registerRoutes(app: Express): Server {
       });
     }
 
-    try {
-      console.log('Enviando correo a:', email);
+    // Validar que el token de ChatGPT Builder esté configurado
+    if (!SERVER_CONFIG.chatGptBuilder.accessToken) {
+      console.error('CHATGPT_BUILDER_ACCESS_TOKEN no configurado');
+      return res.status(500).json({ 
+        error: 'Servicio de email no disponible - configuración faltante' 
+      });
+    }
 
-      const response = await fetch('https://app.chatgptbuilder.io/api/users/1000044530155158501/custom_fields/596796', {
+    try {
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Enviando correo a email redactado');
+      }
+
+      const response = await fetch(`${SERVER_CONFIG.chatGptBuilder.baseUrl}/596796`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'X-ACCESS-TOKEN': '1881528.QiiIbJjsWB0G84dpJqY2v4ENJaYBKdVs6HDZZDCXbSzb',
+          'X-ACCESS-TOKEN': SERVER_CONFIG.chatGptBuilder.accessToken,
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: `value=${encodeURIComponent(email)}`
@@ -63,14 +99,24 @@ export function registerRoutes(app: Express): Server {
       });
     }
 
-    try {
-      console.log('Enviando URL de instalación:', url);
+    // Validar que el token de ChatGPT Builder esté configurado
+    if (!SERVER_CONFIG.chatGptBuilder.accessToken) {
+      console.error('CHATGPT_BUILDER_ACCESS_TOKEN no configurado');
+      return res.status(500).json({ 
+        error: 'Servicio de URL no disponible - configuración faltante' 
+      });
+    }
 
-      const response = await fetch('https://app.chatgptbuilder.io/api/users/1000044530155158501/custom_fields/255992', {
+    try {
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Enviando URL de instalación');
+      }
+
+      const response = await fetch(`${SERVER_CONFIG.chatGptBuilder.baseUrl}/255992`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'X-ACCESS-TOKEN': '1881528.QiiIbJjsWB0G84dpJqY2v4ENJaYBKdVs6HDZZDCXbSzb',
+          'X-ACCESS-TOKEN': SERVER_CONFIG.chatGptBuilder.accessToken,
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: `value=${encodeURIComponent(url)}`
@@ -99,14 +145,24 @@ export function registerRoutes(app: Express): Server {
       });
     }
 
-    try {
-      console.log('Enviando tipo de dispositivo:', deviceType);
+    // Validar que el token de ChatGPT Builder esté configurado
+    if (!SERVER_CONFIG.chatGptBuilder.accessToken) {
+      console.error('CHATGPT_BUILDER_ACCESS_TOKEN no configurado');
+      return res.status(500).json({ 
+        error: 'Servicio de device type no disponible - configuración faltante' 
+      });
+    }
 
-      const response = await fetch('https://app.chatgptbuilder.io/api/users/1000044530155158501/custom_fields/829951', {
+    try {
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Enviando tipo de dispositivo');
+      }
+
+      const response = await fetch(`${SERVER_CONFIG.chatGptBuilder.baseUrl}/829951`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'X-ACCESS-TOKEN': '1881528.QiiIbJjsWB0G84dpJqY2v4ENJaYBKdVs6HDZZDCXbSzb',
+          'X-ACCESS-TOKEN': SERVER_CONFIG.chatGptBuilder.accessToken,
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: `value=${encodeURIComponent(deviceType)}`
@@ -135,6 +191,14 @@ export function registerRoutes(app: Express): Server {
       });
     }
 
+    // Validar que la URL del servicio Android esté configurada
+    if (!SERVER_CONFIG.externalServices.androidInstallUrl) {
+      console.error('ANDROID_INSTALL_URL no configurada');
+      return res.status(500).json({ 
+        error: 'Servicio de instalación Android no disponible - configuración faltante' 
+      });
+    }
+
     // Configuración de reintentos
     const maxRetries = 3;
     let retryCount = 0;
@@ -142,7 +206,9 @@ export function registerRoutes(app: Express): Server {
 
     while (retryCount < maxRetries) {
       try {
-        console.log(`Proxy: Intento ${retryCount + 1}/${maxRetries} - Iniciando request a servicio Android con URL:`, url);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(`Proxy: Intento ${retryCount + 1}/${maxRetries} - Iniciando request a servicio Android`);
+        }
 
         // Usando AbortController para manejar timeout manualmente
         const controller = new AbortController();
@@ -162,18 +228,19 @@ export function registerRoutes(app: Express): Server {
         
         clearTimeout(timeoutId);
 
-        console.log('Proxy: Status de respuesta:', response.status);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('Proxy: Status de respuesta:', response.status);
+        }
 
-        // Si la respuesta no es exitosa, intentar leer el cuerpo como texto para depuración
+        // Si la respuesta no es exitosa, leer error sin logear contenido sensible
         if (!response.ok) {
-          let errorText = '';
           try {
-            errorText = await response.text();
+            await response.text(); // Consumir el body pero no logearlo
           } catch (e) {
-            errorText = 'No se pudo leer el cuerpo de la respuesta';
+            // Error al leer response
           }
           
-          console.error('Proxy: Error en respuesta:', errorText);
+          console.error('Proxy: Error status:', response.status, response.statusText);
           throw new Error(`Error del servidor: ${response.status} ${response.statusText}`);
         }
 
@@ -182,11 +249,13 @@ export function registerRoutes(app: Express): Server {
         try {
           data = await response.json();
         } catch (e) {
-          console.error('Proxy: Error al parsear respuesta JSON:', e);
+          console.error('Proxy: Error al parsear respuesta JSON');
           throw new Error('Error al parsear la respuesta del servidor');
         }
 
-        console.log('Proxy: Datos de respuesta:', data);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('Proxy: Respuesta exitosa obtenida');
+        }
 
         // Verificar que la respuesta tenga la estructura esperada
         if (!data || typeof data !== 'object' || !('passwalletLink' in data)) {
@@ -195,7 +264,7 @@ export function registerRoutes(app: Express): Server {
 
         return res.json(data);
       } catch (error) {
-        console.error(`Proxy: Error en intento ${retryCount + 1}/${maxRetries}:`, error);
+        console.error(`Proxy: Error en intento ${retryCount + 1}/${maxRetries}:`, error instanceof Error ? error.message : 'Error desconocido');
         lastError = error;
         
         // Si no es el último intento, esperar antes de reintentar con backoff exponencial
@@ -225,12 +294,18 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log('Datos de registro:', {
-        firstName,
-        lastName,
-        email,
-        phone,
-      });
+      // Validar que las credenciales de SmartPasses estén configuradas
+      if (!SERVER_CONFIG.walletClub.programId || !SERVER_CONFIG.walletClub.apiKey) {
+        console.error('WALLET_CLUB_PROGRAM_ID o WALLET_CLUB_API_KEY no configurados');
+        return res.status(500).json({ 
+          success: false,
+          error: 'Servicio de registro no disponible - configuración faltante' 
+        });
+      }
+
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Procesando registro de usuario');
+      }
 
       const requestBody = {
         firstName,
@@ -239,7 +314,9 @@ export function registerRoutes(app: Express): Server {
         phone
       };
 
-      console.log('Request a SmartPasses API:', JSON.stringify(requestBody, null, 2));
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Enviando request a SmartPasses API');
+      }
 
       const response = await fetch(
         `${SERVER_CONFIG.walletClub.baseUrl}/loyalty/programs/${SERVER_CONFIG.walletClub.programId}/customers`, 
@@ -257,10 +334,12 @@ export function registerRoutes(app: Express): Server {
         errors?: Array<{field: string, reasons: string[]}>,
         message?: string
       };
-      console.log('Respuesta de SmartPasses API:', JSON.stringify(responseData, null, 2));
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('Response status de SmartPasses API:', response.status);
+      }
 
       if (!response.ok) {
-        console.error('Error en SmartPasses API:', JSON.stringify(responseData, null, 2));
+        console.error('Error en SmartPasses API - Status:', response.status);
 
         // Verificamos que responseData tenga la estructura esperada
         if (responseData && typeof responseData === 'object' && 'errors' in responseData && Array.isArray(responseData.errors)) {

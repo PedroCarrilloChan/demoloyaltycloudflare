@@ -1,8 +1,8 @@
 export const config = {
   // SmartPasses API Configuration (anteriormente Wallet Club)
+  // NOTA: La API key se maneja solo en el servidor por seguridad
   walletClub: {
-    programId: import.meta.env.VITE_WALLET_CLUB_PROGRAM_ID || "4886905521176576",
-    apiKey: import.meta.env.VITE_WALLET_CLUB_API_KEY || "hSFGTPiMDxYGijWEklMFIRzEPAlxLwOTNRiUiyOwgzfPBvnWpalPZFpbHtjanpOZ",
+    programId: import.meta.env.VITE_WALLET_CLUB_PROGRAM_ID || "",
     baseUrl: "https://pass.smartpasses.io/api/v1",
   },
   // Company branding
@@ -16,10 +16,8 @@ export const config = {
     heroUrl: import.meta.env.VITE_HERO_IMAGE_URL, // URL de la imagen de fondo del hero
     bottomImageUrl: import.meta.env.VITE_BOTTOM_IMAGE_URL, // URL de la imagen inferior
   },
-  // External services
-  externalServices: {
-    androidInstallUrl: import.meta.env.VITE_ANDROID_INSTALL_URL || "https://android-instalacion-automatica-onlinemidafilia.replit.app/generateLink",
-  },
+  // External services - Todas las llamadas externas se manejan a través del backend por seguridad
+  // No se exponen URLs de servicios externos al frontend
   // API endpoints
   api: {
     register: "/api/register",
