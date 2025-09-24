@@ -1,0 +1,48 @@
+# Configuración de optimización para Cloudflare Pages
+# Este archivo documenta las optimizaciones aplicadas para el despliegue
+
+# Build Output
+BUILD_OUTPUT_DIR=dist/public
+
+# Funciones de Cloudflare
+FUNCTIONS_DIR=functions
+
+# Optimizaciones aplicadas:
+# 1. ✅ Frontend optimizado con Vite para minificación y tree-shaking
+# 2. ✅ Chunking manual para mejor caching (vendor, ui, icons, query)
+# 3. ✅ Assets inline limit configurado para Cloudflare
+# 4. ✅ Sourcemaps deshabilitados en producción para menor tamaño
+# 5. ✅ Dependencias Express excluidas del frontend bundle
+# 6. ✅ Funciones de Cloudflare con CORS consistente y error handling
+# 7. ✅ Environment bindings pattern implementado
+# 8. ✅ JSON parsing protegido en funciones críticas
+
+# Variables de entorno requeridas en Cloudflare Pages:
+# WALLET_CLUB_PROGRAM_ID - ID del programa de SmartPasses
+# WALLET_CLUB_API_KEY - API key de SmartPasses
+# ANDROID_INSTALL_URL - URL del servicio de instalación Android
+# CHATGPT_BUILDER_ACCESS_TOKEN - Token para ChatGPT Builder API
+
+# Configuración de build recomendada en Cloudflare Pages:
+# Build command: npm run build
+# Build output directory: dist/public
+# Root directory: / (default)
+# Node.js version: 18 o superior
+
+# Archivos críticos para Cloudflare Pages:
+# wrangler.toml - Configuración principal de Cloudflare
+# _redirects - Reglas de redirección SPA
+# _headers - Headers de seguridad y CORS
+# functions/ - Directorio con todas las Cloudflare Functions
+
+# Performance optimizations:
+# - Manual chunks para vendor libs, UI components, icons
+# - Asset inlining hasta 4KB
+# - Minificación con esbuild
+# - Exclusión de dependencias server-side del bundle frontend
+
+# Security optimizations:
+# - CSP headers configurados en _headers
+# - CORS manejado consistentemente en todas las functions
+# - Variables de entorno para todos los secrets
+# - Logging de PII deshabilitado en producción

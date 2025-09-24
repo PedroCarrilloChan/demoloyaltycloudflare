@@ -1,0 +1,17 @@
+# Cloudflare Pages redirects para SPA (React + Wouter)
+# Este archivo maneja la navegación client-side para rutas que no existen como archivos
+
+# API routes - redirigir a funciones de Cloudflare
+/api/register              /api/register              200
+/api/android-link          /api/android-link          200
+/api/send-email            /api/send-email            200  
+/api/send-install-url      /api/send-install-url      200
+/api/send-device-type      /api/send-device-type      200
+/api/loyalty-data          /api/loyalty-data          200
+
+# SPA fallback - todas las rutas no encontradas van a index.html
+/*                         /index.html                200
+
+# Redirecciones de compatibilidad (si es necesario)
+/home                      /                          301
+/register                  /                          301

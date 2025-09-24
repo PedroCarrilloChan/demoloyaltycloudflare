@@ -1,0 +1,37 @@
+# Cloudflare Pages headers de seguridad y performance
+# Estos headers se aplican a todos los archivos servidos por Cloudflare Pages
+
+/*
+  # Headers de seguridad
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  
+  # Content Security Policy endurecido para React app
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api.smartpasses.io https://api.openai.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.smartpasses.io https://api.openai.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  
+  # Performance headers
+  Cache-Control: public, max-age=31536000, immutable
+
+# Headers específicos para archivos estáticos
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  
+# Headers para index.html (no cache para SPA)
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+  
+# Headers para archivos de configuración
+/_redirects
+  Cache-Control: public, max-age=300
+  
+/_headers  
+  Cache-Control: public, max-age=300
+
+# CORS headers para API routes (manejado también en funciones)
+/api/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+  Access-Control-Allow-Headers: Content-Type, Authorization
+  Access-Control-Max-Age: 3600
