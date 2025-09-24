@@ -186,7 +186,7 @@ export default function AndroidInstall() {
                 </p>
                 <div className="bg-white/5 backdrop-blur-sm p-1 rounded-lg">
                   <img
-                    src="https://storage.googleapis.com/tapthetable/assets/1881528/images/Instalar_Android.png"
+                    src="https://smart-passes.s3.us-east-1.amazonaws.com/Instalar_Android+(1).png"
                     alt="Paso 1 instalación Android"
                     className="rounded-lg mx-auto max-w-[260px] sm:max-w-[320px] shadow-md"
                     loading="lazy"
@@ -204,7 +204,7 @@ export default function AndroidInstall() {
                 </p>
                 <div className="bg-white/5 backdrop-blur-sm p-1 rounded-lg">
                   <img
-                    src="https://storage.googleapis.com/tapthetable/assets/1881528/images/Continuar_Android.png"
+                    src="https://smart-passes.s3.us-east-1.amazonaws.com/Continuar_Android+(1).png"
                     alt="Paso 2 instalación Android"
                     className="rounded-lg mx-auto max-w-[260px] sm:max-w-[320px] shadow-md"
                     loading="lazy"
